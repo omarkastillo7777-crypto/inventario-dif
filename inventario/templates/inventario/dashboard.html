@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema DIF Tlilapan - Control de Inventario</title>
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+    <!-- Barra de Navegación -->
+    <nav class="navbar navbar-dark bg-primary shadow-sm">
+        <div class="container-fluid">
+            <span class="navbar-brand mb-0 h1">🏛️ Sistema DIF Tlilapan - Control Profesional</span>
+            <a href="/admin/" class="btn btn-light btn-sm">⚙️ Panel de Administración</a>
+        </div>
+    </nav>
+
+    <div class="container my-4">
+        
+        <!-- Tarjetas de Estadísticas -->
+        <div class="row text-white mb-4">
+            <div class="col-md-6">
+                <div class="card bg-success shadow-sm">
+                    <div class="card-body">
+                        <h5>📦 Artículos Registrados</h5>
+                        <h2>{{ total_articulos }}</h2>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="card bg-info shadow-sm">
+                    <div class="card-body">
+                        <h5>👥 Beneficiarios Totales</h5>
+                        <h2>{{ total_beneficiarios }}</h2>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Formulario de Registro Rápido -->
+        <div class="card shadow-sm mb-4 border-primary">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0">⚡ Registro Rápido de Entradas y Salidas</h5>
+            </div>
+            <div class="card-body bg-white">
+                <form method="POST" class="row g-3">
+                    {% csrf_token %}
+                    <div class="col-md-3">
+                        <label class="form-label fw-bold">Artículo</label>
+                        <select name="articulo" class="form-select" required>
+                            <option value="">Seleccione artículo...</option>
+                            {% for a in articulos %}
+                                <option value="{{ a.id }}">{{ a.nombre }} (Stock: {{ a.stock_actual }})</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label fw-bold">Tipo</label>
+                        <select name="tipo" class="form-select" required>
+                            <option value="ENTRADA">ENTRADA (📥)</option>
+                            <option value="SALIDA">SALIDA (📤)</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label fw-bold">Cantidad</label>
+                        <input type="number" name="cantidad" class="form-control" min="1" required>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label fw-bold">Beneficiario (Opcional)</label>
+                        <select name="beneficiario" class="form-select">
+                            <option value="">N/A (Ninguno)</option>
+                            {% for b in beneficiarios %}
+                                <option value="{{ b.id }}">{{ b.nombre_completo }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-2 d-flex align-items-end">
+                        <button type="submit" class="btn btn-success w-100 fw-bold">Registrar</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Tabla de Existencias -->
+        <div class="card shadow-sm mb-4">
+            <div class="card-header bg-dark text-white">
+                <h5 class="mb-0">Existencias Actuales en Almacén</h5>
+            </div>
+            <div class="card-body p-0">
+                <table class="table table-striped mb-0 align-middle">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Artículo</th>
+                            <th>Categoría</th>
+                            <th>Stock Actual</th>
+                            <th>Unidad de Medida</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for art in articulos %}
+                        <tr>
+                            <td><strong>{{ art.nombre }}</strong></td>
+                            <td>{{ art.categoria.nombre|default:"Sin categoría" }}</td>
+                            <td><span class="badge bg-primary fs-6">{{ art.stock_actual }}</span></td>
+                            <td>{{ art.get_unidad_medida_display }}</td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="4" class="text-center text-muted py-4">No hay artículos registrados todavía.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Tabla de Últimos Movimientos -->
+        <div class="card shadow-sm">
+            <div class="card-header bg-secondary text-white">
+                <h5 class="mb-0">Últimos Movimientos Registrados</h5>
+            </div>
+            <div class="card-body p-0">
+                <table class="table table-sm mb-0 align-middle">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Fecha</th>
+                            <th>Tipo</th>
+                            <th>Artículo</th>
+                            <th>Cantidad</th>
+                            <th>Beneficiario</th>
+                            <th>Acción</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for mov in movimientos %}
+                        <tr>
+                            <td>{{ mov.fecha|date:"d/m/Y H:i" }}</td>
+                            <td>
+                                {% if mov.tipo == 'ENTRADA' %}
+                                    <span class="badge bg-success">ENTRADA</span>
+                                {% else %}
+                                    <span class="badge bg-danger">SALIDA</span>
+                                {% endif %}
+                            </td>
+                            <td>{{ mov.articulo.nombre }}</td>
+                            <td><strong>{{ mov.cantidad }}</strong></td>
+                            <td>{{ mov.beneficiario.nombre_completo|default:"N/A" }}</td>
+                            <td>
+                                {% if mov.tipo == 'SALIDA' %}
+                                    <a href="{% url 'generar_vale_pdf' mov.id %}" target="_blank" class="btn btn-sm btn-outline-dark fw-bold">🖨️ Ver Vale</a>
+                                {% else %}
+                                    <span class="text-muted">-</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="6" class="text-center text-muted py-3">No hay movimientos recientes.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
